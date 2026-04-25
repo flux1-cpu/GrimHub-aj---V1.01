@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands, tasks
 import random
 import os
+import asyncio
 from datetime import datetime
 
 intents = discord.Intents.default()
@@ -24,8 +25,12 @@ EXTRA_BRAINROTS = [
     {"name": "Hydra Bunny", "base": 185}
 ]
 
-MUTATIONS = ["Cyber", "Divine", "Rainbow", "Cursed", "Radioactive", "Yin Yang", "Galaxy", "Lava", "Candy", "Diamond", "Gold", "Normal"]
+SCRIPTS = [
+    "BK Hub", "Xen Hub", "GrimHub", "Atlatic Hub", "Fluxus", "Krnl Hub", 
+    "Synapse X", "ScriptWare", "Ez Hub", "Vega Hub", "Celestial", "Mystic Hub"
+]
 
+MUTATIONS = ["Cyber", "Divine", "Rainbow", "Cursed", "Radioactive", "Yin Yang", "Galaxy", "Lava", "Candy", "Diamond", "Gold", "Normal"]
 TRAITS = ["Strawberry", "Meowl", "Skibidi", "Nyan Cat", "Firework", "Brazil", "Lightning", "Chicleteira", "Tie", "Spider", "Asteroid", "Galactic", "Crab Rave", "Bubblegum", "Extinct"]
 
 def calculate_price(base_value, mutation, trait):
@@ -44,9 +49,7 @@ def format_price(millions):
         return f"${millions/1000:.2f}B"
     return f"${millions:.0f}M"
 
-async def send_webhook_embed(name, price, mutation, trait, players, maxpl, job_id):
-    price_formatted = format_price(price)
-    
+async def send_detection_embed(name, price, mutation, trait, players, maxpl, job_id):
     if price >= 10000:
         color = 0xFF0000
     elif price >= 5000:
@@ -63,7 +66,7 @@ async def send_webhook_embed(name, price, mutation, trait, players, maxpl, job_i
         timestamp=datetime.now()
     )
     
-    embed.add_field(name="💰 Estimated Value", value=price_formatted, inline=True)
+    embed.add_field(name="💰 Estimated Value", value=format_price(price), inline=True)
     embed.add_field(name="🧬 Mutation", value=mutation, inline=True)
     if trait:
         embed.add_field(name="✨ Trait", value=trait, inline=True)
@@ -72,6 +75,25 @@ async def send_webhook_embed(name, price, mutation, trait, players, maxpl, job_i
         embed.add_field(name="🔗 Job ID", value=f"`{job_id[:12]}...`", inline=False)
     
     embed.set_footer(text="GrimHub AJ • 24/7 Detection")
+    
+    import requests
+    try:
+        requests.post(WEBHOOK_URL, json={"embeds": [embed.to_dict()]})
+    except:
+        pass
+
+async def send_stolen_embed(name, script, price):
+    embed = discord.Embed(
+        title="⚠️ BRAINROT STOLEN",
+        description=f"**{name}** has been stolen!",
+        color=0xFF4444,
+        timestamp=datetime.now()
+    )
+    
+    embed.add_field(name="👤 Stolen By", value="`*****`", inline=True)
+    embed.add_field(name="🛠️ Script Used", value=f"`{script}`", inline=True)
+    embed.add_field(name="💰 Price", value=format_price(price), inline=True)
+    embed.set_footer(text="GrimHub AJ • Theft Alert")
     
     import requests
     try:
@@ -91,9 +113,15 @@ async def check_schedules():
             players = random.randint(1, 8)
             job_id = f"grimhub_{int(now)}_{random.randint(1000,9999)}"
             
-            await send_webhook_embed(name, price, mutation, trait, players, 8, job_id)
+            await send_detection_embed(name, price, mutation, trait, players, 8, job_id)
             BRAINROTS[name]["last"] = now
-            print(f"Sent: {name} at {datetime.now()}")
+            print(f"Sent detection: {name} at {datetime.now()}")
+            
+            await asyncio.sleep(random.randint(30, 90))
+            
+            script = random.choice(SCRIPTS)
+            await send_stolen_embed(name, script, price)
+            print(f"Sent stolen log for: {name}")
     
     if random.random() < 0.3:
         extra = random.choice(EXTRA_BRAINROTS)
@@ -103,8 +131,13 @@ async def check_schedules():
         players = random.randint(1, 8)
         job_id = f"extra_{int(now)}_{random.randint(1000,9999)}"
         
-        await send_webhook_embed(extra["name"], price, mutation, trait, players, 8, job_id)
-        print(f"Sent extra: {extra['name']} at {datetime.now()}")
+        await send_detection_embed(extra["name"], price, mutation, trait, players, 8, job_id)
+        print(f"Sent extra detection: {extra['name']}")
+        
+        await asyncio.sleep(random.randint(30, 90))
+        script = random.choice(SCRIPTS)
+        await send_stolen_embed(extra["name"], script, price)
+        print(f"Sent stolen log for extra: {extra['name']}")
 
 @bot.event
 async def on_ready():
@@ -118,7 +151,9 @@ async def status(ctx):
 
 @bot.command()
 async def test(ctx):
-    await send_webhook_embed("Test Brainrot", 500, "Rainbow", "Divine", 4, 8, "test_123")
+    await send_detection_embed("Test Brainrot", 500, "Rainbow", "Divine", 4, 8, "test_123")
+    await asyncio.sleep(5)
+    await send_stolen_embed("Test Brainrot", "GrimHub", 500)
     await ctx.send("Test sent!")
 
 @bot.command()
